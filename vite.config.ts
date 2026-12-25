@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon_logo.png", "logo.jpeg"],
+      includeAssets: ["icon_logo.png", "logo.png"],
       manifest: {
         name: "Memoir",
         short_name: "Memoir",

@@ -15,13 +15,8 @@ export function Container({
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "block h-8 w-[136px] overflow-hidden rounded-md bg-ink-850",
-        className
-      )}
-    >
-      <img src="/logo.jpeg" alt="Memoir" className="h-full w-full object-cover" />
+    <span className={cn("block h-8 w-[136px] overflow-hidden", className)}>
+      <img src="/logo.png" alt="Memoir" className="h-full w-full object-cover" />
     </span>
   );
 }
