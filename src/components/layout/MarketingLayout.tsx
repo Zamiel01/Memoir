@@ -39,7 +39,7 @@ export function MarketingLayout() {
 
       <footer className="border-t border-ink-800/70 py-8">
         <Container className="flex flex-col items-center gap-1.5 text-center">
-          <Wordmark className="text-base text-ink-300" />
+          <Wordmark className="h-7 w-[120px] opacity-80" />
           <p className="text-[12px] text-ink-500">
             Demo build · Every guest is a storyteller.
           </p>

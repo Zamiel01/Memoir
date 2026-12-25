@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg"],
+      includeAssets: ["icon_logo.png", "logo.jpeg"],
       manifest: {
         name: "Memoir",
         short_name: "Memoir",
@@ -21,21 +21,21 @@ export default defineConfig({
         start_url: "/",
         icons: [
           {
-            src: "/icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "/icon_logo.png",
+            sizes: "103x122",
+            type: "image/png",
             purpose: "any",
           },
           {
-            src: "/icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "/icon_logo.png",
+            sizes: "103x122",
+            type: "image/png",
             purpose: "maskable",
           },
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,ico,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,ico,png,jpeg,jpg,woff2}"],
         navigateFallback: "/index.html",
         runtimeCaching: [
           {
