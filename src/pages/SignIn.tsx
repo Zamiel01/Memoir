@@ -125,7 +125,7 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState("");
 
   if (user && !user.anonymous) return <Navigate to={from} replace />;
@@ -143,7 +143,7 @@ export function SignInPage() {
       return;
     }
 
-    setBusy(true);
+    setBusyAction("email");
     setError("");
 
     try {
@@ -154,12 +154,12 @@ export function SignInPage() {
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const onGoogle = async () => {
-    setBusy(true);
+    setBusyAction("google");
     setError("");
 
     try {
@@ -168,7 +168,7 @@ export function SignInPage() {
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -243,7 +243,11 @@ export function SignInPage() {
               </p>
             </div>
 
-            <form onSubmit={onSubmit} className="space-y-5">
+            <form
+              onSubmit={onSubmit}
+              className="space-y-5"
+              aria-busy={busyAction !== null}
+            >
               <div>
                 <label
                   htmlFor="auth-email"
@@ -317,37 +321,71 @@ export function SignInPage() {
               <div className="space-y-2.5 pt-2">
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="h-11 w-full rounded-full bg-white text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={busyAction !== null}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-80"
                 >
-                  {busy
-                    ? "Please wait..."
-                    : mode === "register"
-                      ? "Sign up"
-                      : "Log in"}
+                  {busyAction === "email" ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-400 border-t-zinc-950"
+                      />
+                      {mode === "register" ? "Creating your account..." : "Signing you in..."}
+                    </>
+                  ) : mode === "register" ? (
+                    "Sign up"
+                  ) : (
+                    "Log in"
+                  )}
                 </button>
 
                 <button
                   type="button"
                   onClick={onGoogle}
-                  disabled={busy}
-                  className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-white/10 bg-zinc-900 text-xs font-medium text-zinc-100 transition hover:border-white/25 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={busyAction !== null}
+                  className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-white/10 bg-zinc-900 text-xs font-medium text-zinc-100 transition hover:border-white/25 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-80"
                 >
-                  <GoogleIcon />
-                  {mode === "register" ? "Sign up with Google" : "Log in with Google"}
+                  {busyAction === "google" ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-500 border-t-white"
+                    />
+                  ) : (
+                    <GoogleIcon />
+                  )}
+                  {busyAction === "google"
+                    ? "Connecting to Google..."
+                    : mode === "register"
+                      ? "Sign up with Google"
+                      : "Log in with Google"}
                 </button>
               </div>
+
+              {busyAction && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-center text-xs text-zinc-400"
+                >
+                  {busyAction === "google"
+                    ? "Waiting for Google to confirm your sign-in..."
+                    : mode === "register"
+                      ? "Setting up your account. This may take a few seconds."
+                      : "Verifying your details. This may take a few seconds."}
+                </p>
+              )}
             </form>
 
             <p className="mt-7 text-center text-[11px] text-zinc-500">
               {mode === "register" ? "Already have an account?" : "Don't have an account?"}{" "}
               <button
                 type="button"
+                disabled={busyAction !== null}
                 onClick={() => {
                   setMode(mode === "register" ? "signin" : "register");
                   setError("");
                 }}
-                className="font-semibold text-white hover:underline"
+                className="font-semibold text-white hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {mode === "register" ? "Log in" : "Sign Up"}
               </button>
