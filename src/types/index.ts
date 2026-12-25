@@ -71,3 +71,13 @@ export interface Organizer {
   name: string;
   email: string;
 }
+
+export interface AdminUser {
+  uid: string;
+  email: string;
+  name: string;
+  role: "admin" | "user";
+  isBanned: boolean;
+  createdAt: number;
+  lastSignIn: number;
+}

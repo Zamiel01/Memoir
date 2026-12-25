@@ -10,13 +10,20 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
-import { auth, googleProvider } from "../lib/firebase";
+import {
+  doc,
+  getDoc,
+  setDoc,
+  type DocumentData,
+} from "firebase/firestore";
+import { auth, db, googleProvider } from "../lib/firebase";
 
 export interface AuthUser {
   uid: string;
   name: string;
   email: string;
   anonymous: boolean;
+  role: "admin" | "user";
 }
 
 function nameFromEmail(email: string): string {
@@ -30,7 +37,35 @@ function toAuthUser(user: User): AuthUser {
     name: user.displayName || (user.email ? nameFromEmail(user.email) : "Organizer"),
     email: user.email ?? "",
     anonymous: user.isAnonymous,
+    role: "user",
   };
+}
+
+/** Creates or updates a user profile doc in Firestore (non-anonymous users only).
+ *  Returns the user's role ("admin" | "user"), defaulting to "user".
+ */
+export async function ensureUserDoc(user: AuthUser): Promise<"admin" | "user"> {
+  if (user.anonymous) return "user";
+  const userRef = doc(db, "users", user.uid);
+  const snap = await getDoc(userRef);
+  const existing = snap.exists() ? (snap.data() as { role?: "admin" | "user" }) : undefined;
+  const role = existing?.role ?? "user";
+
+  const data: DocumentData = {
+    email: user.email ?? "",
+    name: user.name,
+    lastSignIn: Date.now(),
+  };
+  if (!snap.exists()) {
+    Object.assign(data, {
+      uid: user.uid,
+      role,
+      isBanned: false,
+      createdAt: Date.now(),
+    });
+  }
+  await setDoc(userRef, data, { merge: true });
+  return role;
 }
 
 /** Subscribes to Firebase Auth state; returns an unsubscribe function. */

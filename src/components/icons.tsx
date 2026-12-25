@@ -225,3 +225,24 @@ export const IconCloud = (p: IconProps) => (
     <path d="M7 18.5h10" />
   </Svg>
 );
+
+export const IconUser = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
+  </Svg>
+);
+
+export const IconShield = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 2L3 6v5a8 8 0 0 0 8 8 8 8 0 0 0 8-8V6z" />
+    <path d="M12 12.5V15" />
+  </Svg>
+);
+
+export const IconBan = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m4.93 4.93 14.14 14.14" />
+  </Svg>
+);

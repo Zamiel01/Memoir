@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { signOutUser, subscribeAuth, type AuthUser } from "../services/auth";
+import { ensureUserDoc, signOutUser, subscribeAuth, type AuthUser } from "../services/auth";
 import { useFirestoreStore } from "./firestoreStore";
 
 interface AuthState {
@@ -13,9 +13,17 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   loading: true,
   init: () =>
-    subscribeAuth((user) => {
-      if (!user) useFirestoreStore.getState().reset();
-      set({ user, loading: false });
+    subscribeAuth(async (user) => {
+      if (!user) {
+        useFirestoreStore.getState().reset();
+        set({ user, loading: false });
+        return;
+      }
+      let role: "admin" | "user" = "user";
+      if (!user.anonymous) {
+        role = await ensureUserDoc(user);
+      }
+      set({ user: { ...user, role }, loading: false });
     }),
   logout: async () => {
     await signOutUser();

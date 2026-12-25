@@ -124,7 +124,7 @@ export async function updateEventFirestore(
   await batch.commit();
 }
 
-async function deleteMatching(path: string, field: string, value: string): Promise<void> {
+export async function deleteMatching(path: string, field: string, value: string): Promise<void> {
   const snap = await getDocs(query(collection(db, path), where(field, "==", value)));
   for (let i = 0; i < snap.docs.length; i += 400) {
     const batch = writeBatch(db);
@@ -133,7 +133,7 @@ async function deleteMatching(path: string, field: string, value: string): Promi
   }
 }
 
-async function deleteCollection(path: string): Promise<void> {
+export async function deleteCollection(path: string): Promise<void> {
   const snap = await getDocs(collection(db, path));
   for (let i = 0; i < snap.docs.length; i += 400) {
     const batch = writeBatch(db);

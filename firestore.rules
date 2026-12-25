@@ -34,25 +34,34 @@ service cloud.firestore {
         || isOrganizer(eventId) || isMember(eventId);
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
     match /events/{eventId} {
       // Event metadata (name, cover, date) is readable by any signed-in guest so
       // private events can show their join-code gate; public events are readable
       // by everyone (query-evaluable via resource.data). Plaintext codes are
       // never stored here; media reads below remain restricted to organizer/members.
-      allow read: if resource.data.joinCodeHash == null || isSignedIn();
+      allow read: if isAdmin()
+        || resource.data.joinCodeHash == null || isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.organizerUid == request.auth.uid
         && request.resource.data.slug == eventId
         && request.resource.data.id == eventId
         && !request.resource.data.keys().hasAny(['joinCode']);
-      allow update: if isOrganizer(eventId)
+      allow update: if isAdmin() || (
+        isOrganizer(eventId)
         && request.resource.data.organizerUid == resource.data.organizerUid
         && request.resource.data.slug == resource.data.slug
-        && !request.resource.data.keys().hasAny(['joinCode']);
-      allow delete: if isOrganizer(eventId);
+        && !request.resource.data.keys().hasAny(['joinCode'])
+      );
+      allow delete: if isAdmin() || isOrganizer(eventId);
 
       match /media/{mediaId} {
-        allow read: if canViewEvent(eventId);
+        allow read: if isAdmin() || canViewEvent(eventId);
         allow create: if isSignedIn()
           && (
             isOrganizer(eventId)
@@ -62,10 +71,16 @@ service cloud.firestore {
           && eventData(eventId).settings.allowUploads == true
           && request.resource.data.uploaderUid == request.auth.uid
           && request.resource.data.eventId == eventId;
-        allow update: if isOrganizer(eventId);
-        allow delete: if isOrganizer(eventId)
+        allow update: if isAdmin() || isOrganizer(eventId);
+        allow delete: if isAdmin()
+          || isOrganizer(eventId)
           || (isSignedIn() && resource.data.uploaderUid == request.auth.uid);
       }
+    }
+
+    // Admin overview uses a collection-group query to count media across events.
+    match /{path=**}/media/{mediaId} {
+      allow read: if isAdmin();
     }
 
     // Doc ID is `${eventId}_${sha256(eventId + ':' + code)}`; existence = valid code.
@@ -100,6 +115,31 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isOrganizer(resource.data.eventId)
         || (isSignedIn() && request.auth.uid == resource.data.uid);
+    }
+
+    // User profiles: admins can read/write all; users can read/write their own.
+    match /users/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'lastSignIn', 'role', 'isBanned', 'createdAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == "user"
+        && request.resource.data.isBanned == false;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['email', 'name', 'lastSignIn'])
+      );
+      allow delete: if false;
+    }
+
+    // Admin audit log: admins can read/write; no one else.
+    match /adminLogs/{logId} {
+      allow read, write: if isAdmin();
     }
   }
 }
