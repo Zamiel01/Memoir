@@ -32,13 +32,6 @@ export function EventManagePage() {
   const lookupStatus = useFirestoreStore((s) => (id ? s.eventLookups[id] : undefined));
   const removeLocalMedia = useEventStore((s) => s.removeMedia);
   const removeLocalEvent = useEventStore((s) => s.deleteEvent);
-  const updateEvent = async (eventId: string, patch: Parameters<typeof updateEventFirestore>[1]) => {
-    try {
-      await updateEventFirestore(eventId, patch);
-    } catch (err) {
-      toast((err as Error).message || "Could not save changes.", "error");
-    }
-  };
   const media = useEventMedia(event?.id);
 
   const [qr, setQr] = useState<string>("");
@@ -48,6 +41,17 @@ export function EventManagePage() {
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(false);
   const [deletingMedia, setDeletingMedia] = useState(false);
   const [deletingEvent, setDeletingEvent] = useState(false);
+
+  const updateEvent = async (
+    eventId: string,
+    patch: Parameters<typeof updateEventFirestore>[1]
+  ) => {
+    try {
+      await updateEventFirestore(eventId, patch);
+    } catch (err) {
+      toast((err as Error).message || "Could not save changes.", "error");
+    }
+  };
 
   const shareUrl = useMemo(
     () => (event ? `${window.location.origin}/e/${event.slug}/camera` : ""),
@@ -70,7 +74,7 @@ export function EventManagePage() {
     if (lookupStatus === "missing") return <NotFoundPage />;
     if (lookupStatus === "error") {
       return (
-        <Container className="py-16 text-center text-[14px] text-ink-400">
+        <Container className="py-16 text-center text-sm text-ink-400">
           Could not load this event space. Check your connection and refresh the page.
         </Container>
       );
@@ -152,90 +156,134 @@ export function EventManagePage() {
   };
 
   return (
-    <Container className="py-10 sm:py-14">
+    <Container className="py-6 sm:py-10 lg:py-14">
       <motion.div variants={staggerContainer} initial="initial" animate="animate">
         {/* Banner */}
-        <motion.div variants={fadeUp} className="relative overflow-hidden rounded-3xl">
-          <div className="relative h-56 bg-ink-850 sm:h-72">
-            <img src={event.cover} alt="" className="h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/40 to-ink-950/10" />
-            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-              <div className="flex flex-wrap items-center gap-2.5">
+        <motion.div
+          variants={fadeUp}
+          className="relative overflow-hidden rounded-2xl sm:rounded-3xl"
+        >
+          <div className="relative flex min-h-[14rem] flex-col justify-end bg-ink-850 sm:min-h-[18rem]">
+            <img
+              src={event.cover}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/55 to-ink-950/15" />
+            <div className="relative p-5 sm:p-8">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge>Organizing</Badge>
                 {event.joinCode && <Badge>Private · {event.joinCode}</Badge>}
               </div>
-              <h1 className="mt-3 font-display text-3xl font-medium tracking-tight sm:text-5xl">
+              <h1 className="mt-2.5 break-words font-display text-2xl font-medium tracking-tight sm:mt-3 sm:text-4xl lg:text-5xl">
                 {event.name}
               </h1>
-              <p className="mt-2 text-sm text-ink-300">
-                {formatDate(event.date)}
-                <span className="mx-2 text-ink-600">·</span>
-                {photos} {photos === 1 ? "photo" : "photos"}
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-300 sm:mt-2 sm:text-sm">
+                <span>{formatDate(event.date)}</span>
+                <span className="text-ink-600">·</span>
+                <span>
+                  {photos} {photos === 1 ? "photo" : "photos"}
+                </span>
                 {videos > 0 && (
                   <>
-                    <span className="mx-1.5 text-ink-600">·</span>
-                    {videos} {videos === 1 ? "video" : "videos"}
+                    <span className="text-ink-600">·</span>
+                    <span>
+                      {videos} {videos === 1 ? "video" : "videos"}
+                    </span>
                   </>
                 )}
-                <span className="mx-1.5 text-ink-600">·</span>
-                {people} {people === 1 ? "contributor" : "contributors"}
+                <span className="text-ink-600">·</span>
+                <span>
+                  {people} {people === 1 ? "contributor" : "contributors"}
+                </span>
               </p>
             </div>
           </div>
         </motion.div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-[380px_1fr] lg:items-start">
           {/* Left column: share + settings */}
-          <div className="flex flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
             <motion.section
               variants={fadeUp}
-              className="rounded-2xl border border-ink-800 bg-ink-900/60 p-6"
+              className="rounded-2xl border border-ink-800 bg-ink-900/60 p-5 sm:p-6"
             >
-              <h2 className="font-display text-lg font-medium tracking-tight">Share your space</h2>
+              <h2 className="font-display text-lg font-medium tracking-tight">
+                Share your space
+              </h2>
               <p className="mt-1 text-[13px] text-ink-400">
-                Guests join with the link or QR code — no account needed.
+                Guests join with the link or QR code  no account needed.
               </p>
 
-              <div className="mt-5 flex items-center gap-5">
+              <div className="mt-5 flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:gap-5">
                 <div className="shrink-0 rounded-xl bg-cream-50 p-2.5">
                   {qr ? (
-                    <img src={qr} alt="Event QR code" className="h-32 w-32" />
+                    <img
+                      src={qr}
+                      alt="Event QR code"
+                      className="h-36 w-36 sm:h-32 sm:w-32"
+                    />
                   ) : (
-                    <div className="h-32 w-32 animate-pulse rounded bg-ink-200" />
+                    <div className="h-36 w-36 animate-pulse rounded bg-ink-200 sm:h-32 sm:w-32" />
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
+
+                <div className="w-full min-w-0 flex-1">
                   <p className="truncate rounded-lg border border-ink-700 bg-ink-950 px-3 py-2 text-[13px] text-ink-300">
                     {shareUrl.replace(/^https?:\/\//, "")}
                   </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <Button variant="secondary" size="sm" onClick={copyLink}>
-                      {copied ? <IconCheck className="h-4 w-4" /> : <IconCopy className="h-4 w-4" />}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={copyLink}
+                      className="flex-1 justify-center sm:flex-initial"
+                    >
+                      {copied ? (
+                        <IconCheck className="h-4 w-4" />
+                      ) : (
+                        <IconCopy className="h-4 w-4" />
+                      )}
                       {copied ? "Copied" : "Copy"}
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={share}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={share}
+                      className="flex-1 justify-center sm:flex-initial"
+                    >
                       <IconShare className="h-4 w-4" /> Share
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={downloadQr} disabled={!qr}>
-                      <IconDownload className="h-4 w-4" /> QR
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={downloadQr}
+                      disabled={!qr}
+                      className="w-full justify-center sm:w-auto"
+                    >
+                      <IconDownload className="h-4 w-4" /> Download QR
                     </Button>
                   </div>
                 </div>
               </div>
 
-              <Link
-                to={`/e/${event.slug}/camera`}
-                className="mt-5 inline-block text-[13px] text-ink-400 underline-offset-4 transition-colors hover:text-cream-50 hover:underline"
-              >
-                Preview as a guest →
-              </Link>
+              <div className="mt-5 border-t border-ink-800/80 pt-4 text-center sm:text-left">
+                <Link
+                  to={`/e/${event.slug}/camera`}
+                  className="inline-block text-[13px] text-ink-400 underline-offset-4 transition-colors hover:text-cream-50 hover:underline"
+                >
+                  Preview as a guest →
+                </Link>
+              </div>
             </motion.section>
 
             <motion.section
               variants={fadeUp}
-              className="rounded-2xl border border-ink-800 bg-ink-900/60 p-6"
+              className="rounded-2xl border border-ink-800 bg-ink-900/60 p-5 sm:p-6"
             >
-              <h2 className="font-display text-lg font-medium tracking-tight">Access & settings</h2>
+              <h2 className="font-display text-lg font-medium tracking-tight">
+                Access & settings
+              </h2>
               <div className="mt-5 flex flex-col gap-5">
                 <SettingRow
                   title="Allow guest uploads"
@@ -262,7 +310,9 @@ export function EventManagePage() {
                   <Switch
                     checked={!!event.joinCode}
                     onChange={(v) =>
-                      updateEvent(event.id, { joinCode: v ? generateJoinCode() : undefined })
+                      updateEvent(event.id, {
+                        joinCode: v ? generateJoinCode() : undefined,
+                      })
                     }
                     label="Require join code"
                   />
@@ -290,7 +340,7 @@ export function EventManagePage() {
                 <Button
                   variant="outline"
                   onClick={() => setConfirmDeleteEvent(true)}
-                  className="mt-4"
+                  className="mt-4 w-full justify-center sm:w-auto"
                 >
                   <IconTrash className="h-4 w-4" /> Delete event
                 </Button>
@@ -300,20 +350,27 @@ export function EventManagePage() {
 
           {/* Right column: contributions */}
           <motion.section variants={fadeUp} className="min-w-0">
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="font-display text-lg font-medium tracking-tight">Contributions</h2>
-              <p className="text-[13px] text-ink-500">
+            <div className="mb-4 flex items-baseline justify-between gap-2">
+              <h2 className="font-display text-lg font-medium tracking-tight">
+                Contributions
+              </h2>
+              <p className="shrink-0 text-[13px] text-ink-500">
                 {media.length} {media.length === 1 ? "memory" : "memories"}
               </p>
             </div>
 
             {media.length === 0 ? (
-              <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink-700 px-6 py-16 text-center">
+              <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink-700 px-5 py-14 text-center sm:px-6 sm:py-16">
                 <p className="text-sm text-ink-300">Nothing contributed yet</p>
                 <p className="mt-2 max-w-xs text-[13px] text-ink-500">
                   Share the QR code so guests can add photos and videos to this event.
                 </p>
-                <Button variant="secondary" size="sm" className="mt-5" onClick={copyLink}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-5 w-full justify-center sm:w-auto"
+                  onClick={copyLink}
+                >
                   <IconCopy className="h-4 w-4" /> Copy event link
                 </Button>
               </div>
@@ -344,25 +401,27 @@ export function EventManagePage() {
         }}
         title="Remove this memory?"
       >
-        <p className="text-[15px] leading-relaxed text-ink-300">
+        <p className="text-sm leading-relaxed text-ink-300 sm:text-[15px]">
           This will remove the memory from this event for everyone. The hosted
           original may remain in Cloudinary.
         </p>
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <Button
             variant="ghost"
             disabled={deletingMedia}
             onClick={() => setPendingDelete(null)}
+            className="w-full justify-center sm:w-auto"
           >
             Keep it
           </Button>
           <Button
             variant="primary"
             disabled={deletingMedia}
-            className="bg-ink-800 text-cream-50 border border-ink-600 hover:bg-ink-750"
+            className="w-full justify-center border border-ink-600 bg-ink-800 text-cream-50 hover:bg-ink-750 sm:w-auto"
             onClick={() => pendingDelete && deleteMedia(pendingDelete)}
           >
-            <IconTrash className="h-4 w-4" /> {deletingMedia ? "Removing…" : "Remove"}
+            <IconTrash className="h-4 w-4" />
+            {deletingMedia ? "Removing…" : "Remove"}
           </Button>
         </div>
       </Modal>
@@ -374,19 +433,25 @@ export function EventManagePage() {
         }}
         title="Delete event space?"
       >
-        <p className="text-[15px] leading-relaxed text-ink-300">
+        <p className="text-sm leading-relaxed text-ink-300 sm:text-[15px]">
           Delete {event.name}, its gallery records, and guest access for everyone?
           This cannot be undone. Original files in Cloudinary may remain stored.
         </p>
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <Button
             variant="ghost"
             disabled={deletingEvent}
             onClick={() => setConfirmDeleteEvent(false)}
+            className="w-full justify-center sm:w-auto"
           >
             Keep event
           </Button>
-          <Button variant="primary" disabled={deletingEvent} onClick={deleteEvent}>
+          <Button
+            variant="primary"
+            disabled={deletingEvent}
+            onClick={deleteEvent}
+            className="w-full justify-center sm:w-auto"
+          >
             <IconTrash className="h-4 w-4" />
             {deletingEvent ? "Deleting…" : "Delete event"}
           </Button>
@@ -406,12 +471,12 @@ function SettingRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="min-w-0">
+    <div className="flex items-start justify-between gap-4 sm:items-center">
+      <div className="min-w-0 pr-2">
         <p className="text-sm font-medium">{title}</p>
-        <p className="mt-0.5 text-[13px] text-ink-400">{desc}</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-ink-400">{desc}</p>
       </div>
-      {children}
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }
