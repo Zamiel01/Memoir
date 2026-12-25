@@ -1,0 +1,4 @@
+export const SEMANTIC_MODEL_ID = "Xenova/clip-vit-base-patch32";
+export const SEMANTIC_MODEL_REVISION = "d15189d7028b43f1d3e65039190477f6af591c2a";
+export const SEMANTIC_MODEL_DTYPE = "q8" as const;
+export const SEMANTIC_INDEX_VERSION = `${SEMANTIC_MODEL_ID}@${SEMANTIC_MODEL_REVISION}:${SEMANTIC_MODEL_DTYPE}`;

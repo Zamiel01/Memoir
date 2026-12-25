@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  /* Warm near-black ink scale */
+  --color-ink-950: #0a0a09;
+  --color-ink-900: #100f0e;
+  --color-ink-850: #151412;
+  --color-ink-800: #1b1917;
+  --color-ink-750: #211f1c;
+  --color-ink-700: #2a2724;
+  --color-ink-600: #3c3833;
+  --color-ink-500: #56514a;
+  --color-ink-400: #7c766c;
+  --color-ink-300: #a19a8e;
+  --color-ink-200: #c8c2b6;
+
+  /* Warm cream scale (the only "color" in the app) */
+  --color-cream-50: #faf9f5;
+  --color-cream-100: #f2f0e9;
+  --color-cream-200: #e5e1d6;
+  --color-cream-300: #d3cec0;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+
+  --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-ink-950);
+    color: var(--color-cream-50);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+
+  ::selection {
+    background-color: var(--color-cream-50);
+    color: var(--color-ink-950);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid color-mix(in srgb, var(--color-cream-50) 55%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ink-700);
+    border-radius: 8px;
+    border: 3px solid var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility shimmer-bg {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--color-cream-50) 7%, transparent) 40%,
+    color-mix(in srgb, var(--color-cream-50) 7%, transparent) 60%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+@utility eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-ink-400);
+  font-weight: 500;
+}

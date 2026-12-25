@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function eventExists(eventId) {
+      return exists(/databases/$(database)/documents/events/$(eventId));
+    }
+
+    function eventData(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data;
+    }
+
+    function isOrganizer(eventId) {
+      return isSignedIn() && eventExists(eventId)
+        && eventData(eventId).organizerUid == request.auth.uid;
+    }
+
+    function isMember(eventId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/eventMembers/$(eventId + '_' + request.auth.uid));
+    }
+
+    function isPrivateEvent(eventId) {
+      return eventExists(eventId)
+        && eventData(eventId).keys().hasAll(['joinCodeHash'])
+        && eventData(eventId).joinCodeHash is string;
+    }
+
+    function canViewEvent(eventId) {
+      return (eventExists(eventId) && !isPrivateEvent(eventId))
+        || isOrganizer(eventId) || isMember(eventId);
+    }
+
+    match /events/{eventId} {
+      // Event metadata (name, cover, date) is readable by any signed-in guest so
+      // private events can show their join-code gate; public events are readable
+      // by everyone (query-evaluable via resource.data). Plaintext codes are
+      // never stored here; media reads below remain restricted to organizer/members.
+      allow read: if resource.data.joinCodeHash == null || isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.organizerUid == request.auth.uid
+        && request.resource.data.slug == eventId
+        && request.resource.data.id == eventId
+        && !request.resource.data.keys().hasAny(['joinCode']);
+      allow update: if isOrganizer(eventId)
+        && request.resource.data.organizerUid == resource.data.organizerUid
+        && request.resource.data.slug == resource.data.slug
+        && !request.resource.data.keys().hasAny(['joinCode']);
+      allow delete: if isOrganizer(eventId);
+
+      match /media/{mediaId} {
+        allow read: if canViewEvent(eventId);
+        allow create: if isSignedIn()
+          && (
+            isOrganizer(eventId)
+            || isMember(eventId)
+            || (eventExists(eventId) && !isPrivateEvent(eventId))
+          )
+          && eventData(eventId).settings.allowUploads == true
+          && request.resource.data.uploaderUid == request.auth.uid
+          && request.resource.data.eventId == eventId;
+        allow update: if isOrganizer(eventId);
+        allow delete: if isOrganizer(eventId)
+          || (isSignedIn() && resource.data.uploaderUid == request.auth.uid);
+      }
+    }
+
+    // Doc ID is `${eventId}_${sha256(eventId + ':' + code)}`; existence = valid code.
+    // Clients never read this collection — rules exists() still validates guesses.
+    match /joinCodes/{codeDocId} {
+      allow read: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['eventId'])
+        && isOrganizer(request.resource.data.eventId)
+        && codeDocId.matches(request.resource.data.eventId + '_[a-f0-9]{64}');
+      allow update: if false;
+      allow delete: if isOrganizer(resource.data.eventId);
+    }
+
+    // Plaintext join code for the organizer's own view only.
+    match /eventSecrets/{eventId} {
+      allow read, write: if isOrganizer(eventId);
+    }
+
+    match /eventMembers/{memberDocId} {
+      allow read: if isSignedIn()
+        && (request.auth.uid == resource.data.uid || isOrganizer(resource.data.eventId));
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && memberDocId == request.resource.data.eventId + '_' + request.auth.uid
+        && (
+          (eventExists(request.resource.data.eventId)
+            && !isPrivateEvent(request.resource.data.eventId))
+          || (request.resource.data.keys().hasAll(['codeHash'])
+            && exists(/databases/$(database)/documents/joinCodes/$(request.resource.data.eventId + '_' + request.resource.data.codeHash)))
+        );
+      allow update: if false;
+      allow delete: if isOrganizer(resource.data.eventId)
+        || (isSignedIn() && request.auth.uid == resource.data.uid);
+    }
+  }
+}
