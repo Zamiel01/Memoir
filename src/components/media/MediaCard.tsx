@@ -1,6 +1,6 @@
 import type { MediaItem, UploadTask } from "../../types";
 import { cn, formatDuration } from "../../lib/utils";
-import { IconPlay, IconTrash } from "../icons";
+import { IconDownload, IconPlay, IconTrash } from "../icons";
 import { IconButton } from "../ui/Button";
 import { ProgressRing } from "../ui/Progress";
 
@@ -8,10 +8,11 @@ interface MediaCardProps {
   media: MediaItem;
   onSelect: () => void;
   onDelete?: () => void;
+  onDownload?: () => void;
   task?: UploadTask;
 }
 
-export function MediaCard({ media, onSelect, onDelete, task }: MediaCardProps) {
+export function MediaCard({ media, onSelect, onDelete, onDownload, task }: MediaCardProps) {
   const uploading = !!task;
   return (
     <div className="relative mb-2 break-inside-avoid sm:mb-3">
@@ -54,16 +55,31 @@ export function MediaCard({ media, onSelect, onDelete, task }: MediaCardProps) {
           {media.uploader}
         </span>
       </button>
-      {onDelete && !uploading && (
-        <IconButton
-          label="Delete memory"
-          solid
-          onClick={onDelete}
-          className="absolute top-2 right-2 z-10 h-9 w-9"
-        >
-          <IconTrash className="h-4 w-4" />
-        </IconButton>
-      )}
+      <div className="absolute top-2 right-2 z-10 flex gap-1.5">
+        {onDownload && !uploading && (
+          <IconButton
+            label="Download memory"
+            solid
+            onClick={(e) => {
+              e.stopPropagation();
+              onDownload();
+            }}
+            className="h-9 w-9"
+          >
+            <IconDownload className="h-4 w-4" />
+          </IconButton>
+        )}
+        {onDelete && !uploading && (
+          <IconButton
+            label="Delete memory"
+            solid
+            onClick={onDelete}
+            className="h-9 w-9"
+          >
+            <IconTrash className="h-4 w-4" />
+          </IconButton>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { MediaItem, UploadTask } from "../../types";
 import { MediaCard } from "./MediaCard";
+import { downloadMedia, getMediaFilename } from "../../lib/download";
+import { toast } from "../../stores/toastStore";
 
 const INITIAL_VISIBLE_ITEMS = 48;
 const ITEMS_PER_PAGE = 48;
@@ -11,6 +13,8 @@ interface MasonryGalleryProps {
   onSelect: (index: number) => void;
   onDelete?: (item: MediaItem) => void;
   canDelete?: (item: MediaItem) => boolean;
+  onDownload?: (item: MediaItem) => void;
+  canDownload?: (item: MediaItem) => boolean;
   className?: string;
 }
 
@@ -20,6 +24,8 @@ export function MasonryGallery({
   onSelect,
   onDelete,
   canDelete,
+  onDownload,
+  canDownload,
   className,
 }: MasonryGalleryProps) {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ITEMS);
@@ -49,6 +55,14 @@ export function MasonryGallery({
 
   const all = [...pending, ...items];
   const visibleItems = all.slice(0, pending.length + visibleCount);
+  const handleDownload =
+    onDownload ??
+    ((media: MediaItem) => {
+      void downloadMedia(media.src, getMediaFilename(media)).then(
+        () => toast("Download started"),
+        () => toast("Could not download that memory.", "error")
+      );
+    });
 
   return (
     <>
@@ -61,6 +75,11 @@ export function MasonryGallery({
             onSelect={() => onSelect(i)}
             onDelete={
               onDelete && (!canDelete || canDelete(m)) ? () => onDelete(m) : undefined
+            }
+            onDownload={
+              !taskByMediaId.has(m.id) && (!canDownload || canDownload(m))
+                ? () => handleDownload(m)
+                : undefined
             }
           />
         ))}

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useAdminStore } from "../../stores/adminStore";
 import { Modal } from "../../components/ui/Modal";
-import { IconPhoto, IconPlay, IconTrash } from "../../components/icons";
+import { IconDownload, IconPhoto, IconPlay, IconTrash } from "../../components/icons";
 import { formatDate, formatDuration } from "../../lib/utils";
+import { downloadMedia, getMediaFilename } from "../../lib/download";
+import { toast } from "../../stores/toastStore";
 
 export function AdminMediaPage() {
   const media = useAdminStore((s) => s.media);
@@ -45,20 +47,6 @@ export function AdminMediaPage() {
                 className="h-32 w-full object-cover group-hover:scale-105 transition-transform duration-200"
                 loading="lazy"
               />
-              <div className="absolute inset-0 bg-black/40 group-hover:bg-black/60 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedMediaId(m.id);
-                    setSelectedEventId(m.eventId);
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white hover:bg-red-500 transition-colors"
-                  title="Delete media"
-                >
-                  <IconTrash className="h-4 w-4" />
-                </button>
-              </div>
               <div className="absolute top-2 left-2 flex h-5 items-center gap-1 rounded-full bg-ink-950/80 px-1.5">
                 {m.kind === "video" ? (
                   <>
@@ -83,6 +71,34 @@ export function AdminMediaPage() {
                 <span className="text-[10px] text-ink-500">
                   {formatDate(new Date(m.takenAt).toISOString().split("T")[0])}
                 </span>
+              </div>
+              <div className="flex min-h-11 items-center gap-1 border-t border-ink-800/80 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void downloadMedia(m.src, getMediaFilename(m, m.eventId)).then(
+                      () => toast("Download started"),
+                      () => toast("Could not download that memory.", "error")
+                    );
+                  }}
+                  className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium text-ink-200 transition-colors hover:bg-ink-800 hover:text-cream-50"
+                  aria-label="Download media"
+                >
+                  <IconDownload className="h-3.5 w-3.5" />
+                  Download
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMediaId(m.id);
+                    setSelectedEventId(m.eventId);
+                  }}
+                  className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium text-red-300 transition-colors hover:bg-red-950/50 hover:text-red-100"
+                  aria-label="Delete media"
+                >
+                  <IconTrash className="h-3.5 w-3.5" />
+                  Delete
+                </button>
               </div>
             </div>
           ))}

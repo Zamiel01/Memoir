@@ -2,9 +2,11 @@ import { useCallback, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { MediaItem } from "../../types";
 import { EASE } from "../../lib/motion";
+import { downloadMedia, getMediaFilename } from "../../lib/download";
 import { formatDuration, formatMeta } from "../../lib/utils";
 import { IconButton } from "../ui/Button";
-import { IconChevronLeft, IconChevronRight, IconClose } from "../icons";
+import { IconChevronLeft, IconChevronRight, IconClose, IconDownload } from "../icons";
+import { toast } from "../../stores/toastStore";
 
 interface LightboxProps {
   items: MediaItem[];
@@ -55,9 +57,26 @@ export function Lightbox({ items, index, onClose, onNavigate }: LightboxProps) {
             <span className="text-[13px] tabular-nums text-ink-400">
               {(index ?? 0) + 1} / {items.length}
             </span>
-            <IconButton label="Close viewer" onClick={onClose} solid>
-              <IconClose />
-            </IconButton>
+            <div className="flex items-center gap-2">
+              {media && media.status !== "uploading" && (
+                <IconButton
+                  label="Download memory"
+                  solid
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void downloadMedia(media.src, getMediaFilename(media)).then(
+                      () => toast("Download started"),
+                      () => toast("Could not download that memory.", "error")
+                    );
+                  }}
+                >
+                  <IconDownload className="h-4 w-4" />
+                </IconButton>
+              )}
+              <IconButton label="Close viewer" onClick={onClose} solid>
+                <IconClose />
+              </IconButton>
+            </div>
           </div>
 
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16">

@@ -7,13 +7,15 @@ import { useUploadStore, selectActiveTasks } from "../../stores/uploadStore";
 import { useUIStore } from "../../stores/uiStore";
 import { UploadsSheet } from "../upload/UploadsSheet";
 import { IconButton } from "../ui/Button";
-import { IconCamera, IconChevronLeft, IconGrid, IconSearch, IconUpload } from "../icons";
+import { IconCamera, IconChevronLeft, IconGrid, IconSearch, IconShare, IconUpload } from "../icons";
 import { cn } from "../../lib/utils";
 import { NotFoundPage } from "../../pages/NotFound";
 import { JoinGate } from "../../pages/event/JoinGate";
 import { useAuthStore } from "../../stores/authStore";
 import { useFirestoreStore } from "../../stores/firestoreStore";
 import { useGuestAuth } from "../../hooks/useGuestAuth";
+import { shareLink } from "../../lib/share";
+import { toast } from "../../stores/toastStore";
 
 export function EventLayout() {
   const { slug } = useParams();
@@ -28,6 +30,20 @@ export function EventLayout() {
   const setUploadsOpen = useUIStore((s) => s.setUploadsOpen);
   const activeCount = selectActiveTasks(tasks, event?.id).length;
   const [demoJoinedNow, setDemoJoinedNow] = useState(false);
+
+  const shareGallery = async () => {
+    if (!event) return;
+    try {
+      const result = await shareLink({
+        title: `${event.name} gallery`,
+        text: `View the photos and videos from ${event.name}.`,
+        url: `${window.location.origin}/e/${event.slug}/gallery`,
+      });
+      if (result === "copied") toast("Gallery link copied to clipboard");
+    } catch {
+      toast("Could not share the gallery link.", "error");
+    }
+  };
 
   useEffect(() => {
     if (guestReady && event && !event.demo && uid) {
@@ -123,6 +139,17 @@ export function EventLayout() {
                 </NavLink>
               ))}
             </nav>
+
+            <button
+              type="button"
+              onClick={() => void shareGallery()}
+              aria-label="Share gallery link"
+              title="Share gallery link"
+              className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-700 px-2.5 text-[12px] font-medium text-ink-300 transition-colors hover:border-ink-500 hover:text-cream-50 sm:px-3"
+            >
+              <IconShare className="h-4 w-4" />
+              <span>Share gallery</span>
+            </button>
 
             <button
               type="button"

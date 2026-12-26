@@ -11,8 +11,10 @@ import { toast } from "../../stores/toastStore";
 import { Lightbox } from "../../components/media/Lightbox";
 import { Container } from "../../components/layout/Container";
 import { btn } from "../../components/ui/Button";
-import { IconCamera, IconGrid, IconPlay, IconSearch, IconUpload } from "../../components/icons";
+import { IconCamera, IconDownload, IconGrid, IconPlay, IconSearch, IconUpload } from "../../components/icons";
 import { fadeUp, staggerContainer } from "../../lib/motion";
+import { IconButton } from "../../components/ui/Button";
+import { downloadMedia, getMediaFilename } from "../../lib/download";
 
 export function EventHomePage() {
   const { event } = useOutletContext<{ event: EventSpace }>();
@@ -218,29 +220,47 @@ function EventHomeContent({ event, media }: { event: EventSpace; media: MediaIte
           ) : (
             <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
               {recent.map((m, i) => (
-                <motion.button
+                <motion.div
                   key={m.id}
-                  type="button"
                   initial={{ opacity: 0, y: 10 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: i * 0.03 }}
-                  onClick={() => setLightboxIndex(i)}
                   className="group relative h-32 w-27 shrink-0 snap-start overflow-hidden rounded-xl bg-ink-850 sm:h-36 sm:w-32"
-                  aria-label={m.caption ?? "View memory"}
                 >
-                  <img
-                    src={m.thumb}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  {m.kind === "video" && (
-                    <span className="absolute right-1.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink-950/70 text-cream-50 backdrop-blur-sm">
-                      <IconPlay className="h-2.5 w-2.5" />
-                    </span>
-                  )}
-                </motion.button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(i)}
+                    className="h-full w-full"
+                    aria-label={m.caption ?? "View memory"}
+                  >
+                    <img
+                      src={m.thumb}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    {m.kind === "video" && (
+                      <span className="absolute right-1.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink-950/70 text-cream-50 backdrop-blur-sm">
+                        <IconPlay className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                  </button>
+                  <IconButton
+                    label="Download memory"
+                    solid
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void downloadMedia(m.src, getMediaFilename(m, event.slug)).then(
+                        () => toast("Download started"),
+                        () => toast("Could not download that memory.", "error")
+                      );
+                    }}
+                    className="absolute top-1.5 right-1.5 h-8 w-8"
+                  >
+                    <IconDownload className="h-3.5 w-3.5" />
+                  </IconButton>
+                </motion.div>
               ))}
             </div>
           )}
